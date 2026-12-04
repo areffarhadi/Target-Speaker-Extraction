@@ -1,0 +1,16 @@
+torch==2.7.1
+torchaudio==2.7.1
+numpy>=2.0.2,<2.3
+scipy
+pandas
+soundfile
+pyyaml
+gdown
+silero-vad
+hyperpyyaml
+git+https://github.com/wenet-e2e/wespeaker.git@8f53b6485d9f88a207bd17e7f8dba899495ec794
+# evaluation
+pesq
+pystoi
+fast_bss_eval
+onnxruntime-gpu

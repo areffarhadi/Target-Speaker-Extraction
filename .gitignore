@@ -1,0 +1,10 @@
+third_party/
+checkpoints/
+exp/
+data/
+out/
+*.wav
+*.flac
+*.pt
+__pycache__/
+*.pyc
