@@ -1,5 +1,5 @@
-third_party/
-checkpoints/
+third_party
+checkpoints
 exp/
 data/
 out/
