@@ -24,4 +24,11 @@ if [ ! -f checkpoints/realtse/tfmap_context_causal_100/avg_model.pt ]; then
   gdown "https://drive.google.com/uc?id=1M4UqK2A2EeHmQ0pCevYqBgaYn3RvklgC" -O checkpoints/realtse.zip
   mkdir -p checkpoints/realtse && unzip -q checkpoints/realtse.zip -d checkpoints/realtse && rm checkpoints/realtse.zip
 fi
+# --- PS4 (Apache-2.0), BSRNN + ECAPA-TDNN trained on real meetings, ~283 MB; model code = its inference.py ---
+# https://huggingface.co/TaurenMountain/PS4 (pinned commit)
+PS4=https://huggingface.co/TaurenMountain/PS4/resolve/8feb7a1b3da1264659f155c42bfb40a5be88d730
+mkdir -p checkpoints/ps4
+for f in inference.py checkpoint_epoch037.pt; do
+  [ -f checkpoints/ps4/$f ] || curl -L -o checkpoints/ps4/$f $PS4/$f
+done
 echo "done"

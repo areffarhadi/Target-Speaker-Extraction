@@ -2,13 +2,14 @@
 
 Speech separation and target-speaker extraction (TSE) for voice agents: separate the speakers from each other and from background noise and music, then keep the target speaker. 16 kHz, single channel, multilingual (18 test languages).
 
-The repository keeps three model versions with their inference code, training code, and pretrained checkpoint addresses:
+The repository keeps four model versions with their inference code, training code, and pretrained checkpoint addresses:
 
 | # | Model | Type | Input | Built-in delay | Params |
 |---|---|---|---|---|---|
 | 1 | **MossFormer2_SS_16K** | 2-speaker separation + speaker-verification pick | mixture (+ enrollment for picking) | whole utterance (offline) | 55.7 M |
 | 2 | **BSRNN TF-map + context, offline** (REAL-TSE baseline `tfmap_context_100`) | TSE | mixture + enrollment | whole utterance (offline) | 29.8 M |
 | 3 | **BSRNN TF-map + context, causal** (REAL-TSE baseline `tfmap_context_causal_100`) | TSE, streaming-capable | mixture + enrollment | 32 ms (STFT 512 / hop 128) | 27.2 M |
+| 4 | **PS4** (BSRNN + ECAPA-TDNN, arXiv 2607.08111) | TSE, trained on real meeting recordings | mixture + enrollment | whole utterance (offline) | |
 
 Fine-tuned versions of model 3 (training code in `train/`):
 
@@ -23,6 +24,7 @@ Fine-tuned versions of model 3 (training code in `train/`):
 |---|---|---|
 | MossFormer2_SS_16K | https://huggingface.co/alibabasglab/MossFormer2_SS_16K (`last_best_checkpoint.pt`) | Apache-2.0 |
 | REAL-TSE BSRNN baselines (4 models: `spk_emb_100`, `spk_emb_causal_100`, `tfmap_context_100`, `tfmap_context_causal_100`) | https://drive.google.com/uc?export=download&id=1M4UqK2A2EeHmQ0pCevYqBgaYn3RvklgC | Apache-2.0 (the ECAPA-TDNN speaker encoder weights follow the WeSpeaker license) |
+| PS4 | https://huggingface.co/TaurenMountain/PS4 (`checkpoint_epoch037.pt`, `inference.py`, commit 8feb7a1) | Apache-2.0 |
 | Fine-tuned `tse_ft`, `sep_s` | will be added after training | |
 
 `setup.sh` clones the third-party code at pinned commits and downloads all checkpoints into `checkpoints/`:
@@ -30,6 +32,7 @@ Fine-tuned versions of model 3 (training code in `train/`):
 ```
 checkpoints/
 ├── MossFormer2_SS_16K/last_best_checkpoint.pt
+├── ps4/{checkpoint_epoch037.pt, inference.py}
 └── realtse/{spk_emb_100, spk_emb_causal_100, tfmap_context_100, tfmap_context_causal_100}/{avg_model.pt, config.yaml}
 third_party/
 ├── wesep-real-tse        (REAL-TSE/wesep-real-tse @ d9ed77d)
@@ -51,6 +54,7 @@ bash setup.sh
 # TSE models (enrollment = a few seconds of the target speaker alone)
 python infer.py --model tfmap_causal  --mix mix.wav --enroll enroll.wav --out out/
 python infer.py --model tfmap_offline --mix mix.wav --enroll enroll.wav --out out/
+python infer.py --model ps4           --mix mix.wav --enroll enroll.wav --out out/
 
 # separation: writes spk1.wav, spk2.wav; with --enroll also target.wav (output closest to the enrollment)
 python infer.py --model mossformer2 --mix mix.wav --enroll enroll.wav --out out/
@@ -123,6 +127,9 @@ Libri2Mix test (min, 16 kHz), SI-SDRi clean / noisy: MossFormer2 20.0 / 16.4, Co
 | MossFormer2 + speaker pick | 8.4 | 19.1 | 14.6 | 0.6 | 8.7 | 16.0 | 1.4 |
 | BSRNN TF-map, offline | 1.3 | 17.5 | 1.7 | 6.1 | 6.6 | 7.2 | 5.9 |
 | BSRNN TF-map, causal | −0.3 | 15.2 | −10.9 | 5.5 | 3.0 | 0.8 | 5.1 |
+| PS4 | −3.9 | 3.6 | −2.4 | 4.6 | 1.3 | 1.5 | 1.0 |
+
+PS4 was trained without a signal-level loss (Whisper transcription, speaker ranking, VAD and DNSMOS losses on real meetings). It keeps the target speaker best of all systems (ASV cosine to the enrollment 0.57, vs 0.55 for MossFormer2 and 0.50 for TF-map offline), but its output is not waveform-faithful, so SI-SDR undervalues it.
 
 MossFormer2 separates well even in the reverberant cases; its low reverb score comes from the speaker pick choosing the wrong output on some mixtures.
 
@@ -150,3 +157,4 @@ CKPT_SEP_S=exp/s1_sep_bsrnn_causal/best.pt python scripts/eval_separation.py --r
 - REAL-TSE challenge and toolkit: https://github.com/REAL-TSE/wesep-real-tse, https://real-tse.github.io/challenge/
 - ClearerVoice-Studio (MossFormer2): https://github.com/modelscope/ClearerVoice-Studio
 - WeSpeaker: https://github.com/wenet-e2e/wespeaker
+- PS4: https://huggingface.co/TaurenMountain/PS4, https://github.com/TaurenMountain/real-t

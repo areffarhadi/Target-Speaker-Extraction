@@ -5,6 +5,7 @@
   tfmap_causal     : REAL-TSE baseline BSRNN TF-map + context (causal, 32 ms window)     run(mix, enroll) -> target
   tse_ft           : fine-tuned causal TF-map TSE (train/train_ft.py --mode tse)         run(mix, enroll) -> target
   sep_s            : fine-tuned causal BSRNN, 3 outputs (train/train_ft.py --mode sep)  run(mix) -> [spkA, spkB, noise]
+  ps4              : PS4 BSRNN + ECAPA-TDNN, trained on real meetings (non-causal)        run(mix, enroll) -> target
 
 Paths: $TSE_ROOT (default: repository root) / third_party and / checkpoints, see setup.sh.
 """
@@ -101,7 +102,25 @@ def load_sep_s(ckpt, device='cuda'):
     return run
 
 
+def load_ps4(device='cuda'):
+    """PS4 (HF TaurenMountain/PS4, arXiv 2607.08111): model code is the inference.py shipped with the checkpoint."""
+    d = os.path.join(CKPT, 'ps4')
+    spec = importlib.util.spec_from_file_location('ps4_inference', os.path.join(d, 'inference.py'))
+    M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
+    m = M.build_model(device)
+    sd = torch.load(os.path.join(d, 'checkpoint_epoch037.pt'), map_location='cpu', weights_only=False)['model']
+    missing, _ = m.load_state_dict(sd, strict=False); assert not missing, missing[:5]
+    m.to(device).eval()
+
+    def run(mix, enroll):  # inputs peak-normalised as in PS4's inference.py; output returned at the mixture level
+        pm, pe = np.abs(mix).max() + 1e-9, np.abs(enroll).max() + 1e-9
+        with torch.no_grad():
+            y, _ = m(torch.from_numpy(mix / pm)[None].float().to(device), torch.from_numpy(enroll / pe)[None].float().to(device))
+        return (y.reshape(-1)[:len(mix)].float().cpu().numpy() * pm).astype(np.float32)
+    return run
+
+
 LOADERS = {'mossformer2': load_mossformer2, 'tfmap_offline': load_tfmap_offline, 'tfmap_causal': load_tfmap_causal,
-           'tse_ft': load_tse_ft, 'sep_s': load_sep_s}
-NEEDS_ENROLL = {'tfmap_offline', 'tfmap_causal', 'tse_ft'}
+           'tse_ft': load_tse_ft, 'sep_s': load_sep_s, 'ps4': load_ps4}
+NEEDS_ENROLL = {'tfmap_offline', 'tfmap_causal', 'tse_ft', 'ps4'}
 NEEDS_CKPT = {'tse_ft', 'sep_s'}

@@ -1,9 +1,10 @@
-"""Inference for the three models (and the fine-tuned versions).
+"""Inference for the four models (and the fine-tuned versions).
 
 Examples
   # target-speaker extraction (enrollment required)
   python infer.py --model tfmap_causal  --mix mix.wav --enroll enroll.wav --out out/
   python infer.py --model tfmap_offline --mix mix.wav --enroll enroll.wav --out out/
+  python infer.py --model ps4           --mix mix.wav --enroll enroll.wav --out out/
   python infer.py --model tse_ft --ckpt exp/s1_tse_bsrnn_causal/best.pt --mix mix.wav --enroll enroll.wav --out out/
   # separation (writes every output); with --enroll the output closest to the enrollment is also written as target.wav
   python infer.py --model mossformer2 --mix mix.wav [--enroll enroll.wav] --out out/
