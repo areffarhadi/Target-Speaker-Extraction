@@ -15,8 +15,8 @@ Fine-tuned versions of model 3 (training code in `train/`):
 
 | Name | What it is | Status |
 |---|---|---|
-| `tse_ft` | Model 3 fine-tuned on multilingual noisy and reverberant mixtures, with target-absent training | training |
-| `sep_s` | Model 3's separator turned into a causal 3-output separator (speaker A, speaker B, noise), PIT + mixture consistency | training |
+| `tse_ft` | Model 3 fine-tuned on multilingual noisy and reverberant mixtures, with target-absent training | done, 60k steps. Test set (1,800 mixtures, 16 kHz / telephone): SI-SDRi 7.5 / 3.7 dB (model 3: 6.3 / 1.8), Whisper WER/CER 35.8 / 55.9 % (model 3: 43.2 / 63.2), absent target rejected 41 / 7 % (model 3: 1 / 1) |
+| `sep_s` | Model 3's separator turned into a causal 3-output separator (speaker A, speaker B, noise), PIT + mixture consistency | done, 60k steps. With a speaker-verification pick between the two speaker outputs: SI-SDRi 4.0 / −0.3 dB (16 kHz / telephone), wrong speaker 20 / 42 %; two-speaker separation is still weak (4.3 dB on clean 2-speaker mixtures, MossFormer2 18.0) |
 
 ## Pretrained checkpoints
 
@@ -25,7 +25,7 @@ Fine-tuned versions of model 3 (training code in `train/`):
 | MossFormer2_SS_16K | https://huggingface.co/alibabasglab/MossFormer2_SS_16K (`last_best_checkpoint.pt`) | Apache-2.0 |
 | REAL-TSE BSRNN baselines (4 models: `spk_emb_100`, `spk_emb_causal_100`, `tfmap_context_100`, `tfmap_context_causal_100`) | https://drive.google.com/uc?export=download&id=1M4UqK2A2EeHmQ0pCevYqBgaYn3RvklgC | Apache-2.0 (the ECAPA-TDNN speaker encoder weights follow the WeSpeaker license) |
 | PS4 | https://huggingface.co/TaurenMountain/PS4 (`checkpoint_epoch037.pt`, `inference.py`, commit 8feb7a1) | Apache-2.0 |
-| Fine-tuned `tse_ft`, `sep_s` | will be added after training | |
+| Fine-tuned `tse_ft`, `sep_s` | not uploaded; available on request (local: `exp/s1_tse_bsrnn_causal/best.pt`, `exp/s1_sep_bsrnn_causal/best.pt`) | |
 
 `setup.sh` clones the third-party code at pinned commits and downloads all checkpoints into `checkpoints/`:
 

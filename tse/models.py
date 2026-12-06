@@ -94,11 +94,12 @@ def load_sep_s(ckpt, device='cuda'):
     m.load_state_dict(a['model']); m.to(device).eval()
 
     def run(mix):
-        x = torch.from_numpy(mix)[None].to(device)
+        n = len(mix)  # zero-pad to a multiple of the hop: the separator returns floor(T / 128) hops
+        x = torch.from_numpy(np.pad(mix, (0, (-n) % 128)))[None].to(device)
         with torch.no_grad():
             y = m(x)[:, :, :x.shape[-1]]
             y = y + (x[:, None] - y.sum(1, keepdim=True)) / 3  # mixture consistency (as in training)
-        return [o for o in y[0].float().cpu().numpy()]
+        return [o[:n] for o in y[0].float().cpu().numpy()]
     return run
 
 
